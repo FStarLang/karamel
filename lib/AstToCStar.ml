@@ -837,9 +837,6 @@ and mk_stmts env e ret_type =
     | _ when return_pos <> Not ->
         mk_as_return env e (comment e.meta @ acc) return_pos
 
-    | ETernary _ ->
-      Warn.fatal_error "ETernary in stmt position?: %a\n" pexpr e
-
     | _ ->
         (* This is a specialized instance of `mk_as_return` when return_pos = Not *)
         if is_readonly_c_expression e then
