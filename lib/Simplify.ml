@@ -2390,12 +2390,42 @@ let remove_unused (files: file list): file list =
   let files = remove_unused_parameters#visit_files (parameter_table, 0) files in
   files
 
+(* A read-only unit expression in return position of a unit function, such as
+`if x = 7 then () else ()`, is dead. Remove it before `optimize_lets` so that
+use analysis does not count it as a use of the variables it mentions, otherwise
+we will remove it later and not add a KRML_MAYBE_UNUSED_VAR for it.
+
+This is pretty ad-hoc, but happens often. *)
+let remove_readonly_unit_returns = object
+  inherit [_] map
+
+  method! visit_DFunction _ cc flags n_cgs n ret name binders body =
+    let rec drop e =
+      if e.typ = TUnit && e.node <> EUnit && is_readonly_c_expression e then
+        { e with node = EUnit }
+      else match e.node with
+        | ELet (b, e1, e2) -> { e with node = ELet (b, e1, drop e2) }
+        | EIfThenElse (e1, e2, e3) -> { e with node = EIfThenElse (e1, drop e2, drop e3) }
+        | ESwitch (e1, branches) ->
+            { e with node = ESwitch (e1, List.map (fun (c, e) -> c, drop e) branches) }
+        | EMatch (c, e1, branches) ->
+            { e with node = EMatch (c, e1, List.map (fun (bs, p, e) -> bs, p, drop e) branches) }
+        | ESequence es ->
+            let es = List.rev es in
+            { e with node = ESequence (List.rev (drop (List.hd es) :: List.tl es)) }
+        | _ -> e
+    in
+    let body = if ret = TUnit then drop body else body in
+    DFunction (cc, flags, n_cgs, n, ret, name, binders, body)
+end
+
 (* Many phases rely on a statement-like language where let-bindings, buffer
  * allocations and writes are hoisted; where if-then-else is always in statement
  * position; where sequences are not nested. These series of transformations
  * re-establish this invariant. *)
 let simplify2 ifdefs (files: file list): file list =
   let files = sequence_to_let#visit_files () files in
+  let files = remove_readonly_unit_returns#visit_files () files in
   (* Quality of hoisting is WIDELY improved if we remove un-necessary
    * let-bindings. Also removes occurrences of spinlock and the like. *)
   let files = optimize_lets ~ifdefs files in
