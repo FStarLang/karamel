@@ -564,6 +564,19 @@ let macro name d: document =
   in
   custom c
 
+(* The text of a C string literal whose value is [s]: backslash and double quote
+   escaped, and every byte outside printable ASCII written in octal. *)
+let c_string_body s =
+  let b = Buffer.create (String.length s) in
+  String.iter (fun c ->
+    match c with
+    | '\\' -> Buffer.add_string b "\\\\"
+    | '"' -> Buffer.add_string b "\\\""
+    | ' ' .. '~' -> Buffer.add_char b c
+    | _ -> Buffer.add_string b (Printf.sprintf "\\%03o" (Char.code c))
+  ) s;
+  Buffer.contents b
+
 let p_decl_or_function (df: declaration_or_function) =
   match df with
   | Macro (comments, name, def) ->
@@ -578,6 +591,9 @@ let p_decl_or_function (df: declaration_or_function) =
         p_comments comments ^^ group (p_declaration d) ^/^ p_stmt stmt
   | Text s ->
       string s
+  | StaticAssert (comments, e, msg) ->
+      p_comments comments ^^
+      group (string "static_assert" ^^ parens (p_expr e ^^ comma ^/^ dquotes (string (c_string_body msg))) ^^ semi)
 
 let print_files files =
   PrintCommon.print_files p_decl_or_function files

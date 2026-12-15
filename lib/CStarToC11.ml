@@ -1381,7 +1381,7 @@ let mk_function_or_global_body m (d: decl): C.declaration_or_function list =
         end
 
   | Global (name, macro, flags, t, expr) ->
-      if is_primitive name || macro then
+      if is_primitive name || macro || Option.is_some (static_assert_of_flags flags) then
         []
       else
         let name = to_c_name m (name, Other) in
@@ -1435,7 +1435,7 @@ let mk_function_or_global_stub m (d: decl): C.declaration_or_function list =
         end
 
   | Global (name, macro, flags, t, expr) ->
-      if is_primitive name || macro then
+      if is_primitive name || macro || Option.is_some (static_assert_of_flags flags) then
         []
       else
         let name = to_c_name m (name, Other) in
@@ -1552,6 +1552,16 @@ let mk_type_or_external m (w: where) ?(is_inline_static=false) (d: decl): C.decl
         let name = to_c_name m (name, Other) in
         let qs, spec, decl = mk_spec_and_declarator m name t in
         wrap_verbatim name flags (Decl (mk_comments flags, (qs, spec, None, Some Extern, { maybe_unused = false; target = None }, [ decl, None, None ])))
+
+  (* A compile-time check rather than a variable: like a macro, it has no
+     linkage, so it is emitted once, where a type would be. *)
+  | Global (name, _, flags, _, body) when Option.is_some (static_assert_of_flags flags) ->
+      if is_inline_static && declared_in_library name then
+        []
+      else
+        let msg = Option.get (static_assert_of_flags flags) in
+        let name = to_c_name m (name, Other) in
+        wrap_verbatim name flags (C.StaticAssert (mk_comments flags, mk_expr m body, msg))
 
   | Global (name, macro, flags, _, body) when macro && not (is_inline_static && declared_in_library name) ->
       (* Macros behave like types, they ought to be declared once. *)

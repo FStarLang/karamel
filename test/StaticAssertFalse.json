@@ -1,0 +1,20 @@
+[
+  34,
+  [
+    ["StaticAssertFalse", [
+      ["DGlobal", [
+        [["StaticAssert", "deliberately false"]],
+        [["StaticAssertFalse"], "too_small"], 0, ["TBool"],
+        ["EApp", [["EOp", [["Lte"], ["UInt32"]]], [
+          ["EConstant", [["UInt32"], "8"]],
+          ["EConstant", [["UInt32"], "4"]]
+        ]]]
+      ]],
+      ["DFunction", [
+        null, [], 0, ["TInt", ["Int32"]], [["StaticAssertFalse"], "main"],
+        [{"name": "u", "typ": ["TUnit"], "mut": false, "meta": []}],
+        ["EConstant", [["Int32"], "0"]]
+      ]]
+    ]]
+  ]
+]

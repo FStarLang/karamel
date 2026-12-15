@@ -734,7 +734,10 @@ let drop_unused files =
     method! visit_decl _ d =
       let flags = flags_of_decl d in
       let lid = lid_of_decl d in
-      if not (List.exists ((=) Private) flags) && not (Drop.lid lid) || always_live lid then begin
+      (* A static assertion is referenced by nothing; it is kept for what it
+         checks, even where bundling made it private. *)
+      if not (List.exists ((=) Private) flags) && not (Drop.lid lid) || always_live lid ||
+         Option.is_some (Common.static_assert_of_flags flags) && not (Drop.lid lid) then begin
         if Options.debug "reachability" then
           KPrint.bprintf "REACHABILITY: %a is a root because it isn't private\n" plid lid;
         Hashtbl.add seen lid ();

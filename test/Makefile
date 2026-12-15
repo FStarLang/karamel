@@ -170,6 +170,31 @@ $(OUTPUT_DIR)/UnaryMinus.out/UnaryMinus.c: UnaryMinus.json $(KRML_EXE) krmlheade
 	  $(KRML) -skip-compilation -header krmlheader -tmpdir $(dir $@) $< \
 	,[KRML] UnaryMinus,$(OUTPUT_DIR)/UnaryMinus)
 
+# No F* front end produces the StaticAssert flag, so these inputs are in JSON
+# format. StaticAssert.test compares the snapshots (the public assertion in the
+# header, the private one in the C file), then compiles and runs the program;
+# StaticAssertFalse must be rejected by the C compiler, with its message.
+$(OUTPUT_DIR)/StaticAssert.exe: StaticAssert.json $(KRML_EXE) krmlheader
+	$(call run-with-log, \
+	  $(KRML) $(EXTRA) -header krmlheader -tmpdir $(subst .exe,.out,$@) -no-prefix StaticAssert \
+	    -o $@ $< \
+	,[KRML] StaticAssert,$(OUTPUT_DIR)/StaticAssert)
+
+.PHONY: StaticAssertFalse.test
+StaticAssertFalse.test: StaticAssertFalse.json $(KRML_EXE) krmlheader
+	$(call run-with-log, \
+	  mkdir -p $(OUTPUT_DIR) && \
+	  ! $(KRML) $(EXTRA) -header krmlheader -tmpdir $(OUTPUT_DIR)/StaticAssertFalse.out \
+	    -no-prefix StaticAssertFalse -o $(OUTPUT_DIR)/StaticAssertFalse.exe $< \
+	    > $(OUTPUT_DIR)/StaticAssertFalse.negative.log 2>&1 && \
+	  grep -Fq 'static assertion failed' $(OUTPUT_DIR)/StaticAssertFalse.negative.log && \
+	  grep -Fq 'deliberately false' $(OUTPUT_DIR)/StaticAssertFalse.negative.log || \
+	  { cat $(OUTPUT_DIR)/StaticAssertFalse.negative.log >&2; \
+	    echo 'Expected the C compiler to reject StaticAssertFalse' >&2; exit 1; } \
+	,[NEGATIVE] StaticAssertFalse,$(OUTPUT_DIR)/StaticAssertFalse)
+
+all: StaticAssertFalse.test
+
 $(OUTPUT_DIR)/NoCopiesConst.byref.out/NoCopiesConst.c: EXTRA := -fnostruct-passing
 
 $(OUTPUT_DIR)/NoCopiesConst.out/NoCopiesConst.c $(OUTPUT_DIR)/NoCopiesConst.byref.out/NoCopiesConst.c: \
