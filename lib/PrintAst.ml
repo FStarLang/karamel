@@ -171,6 +171,8 @@ and print_flag = function
       string ("__attribute__((target = "^s^"))")
   | Workspace ->
       string "workspace"
+  | StaticAssert s ->
+      string ("static_assert: " ^ s)
 
 and print_binder { typ; node = { name; mut; meta; mark; _ }; meta = node_meta } =
   print_node_meta node_meta @@

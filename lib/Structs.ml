@@ -533,7 +533,10 @@ let collect_initializers (files: Ast.file list) =
       let flags, body =
         (* Note: no need to generate a copy-assignment because top-level
          * stack-allocated arrays are not possible in F*. *)
-        if not (Helpers.is_initializer_constant body) then begin
+        (* A static assertion is not a variable: its body is checked by the C
+         * compiler, never evaluated at run time. *)
+        if not (Helpers.is_initializer_constant body) &&
+           Option.is_none (Common.static_assert_of_flags flags) then begin
           Warn.(maybe_fatal_error ("", NotInitializerConstant (name, body)));
           record (with_type TUnit (EAssign (with_type t (EQualified name), body)));
           flags, with_type t EAny

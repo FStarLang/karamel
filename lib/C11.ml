@@ -155,6 +155,8 @@ and declaration_or_function =
   | Text of string
   | Macro of comment list * string * expr
     (** passed in from F*, to be printed as-is *)
+  | StaticAssert of comment list * expr * string
+    (** [static_assert(expr, "string");] *)
 
 and declaration_or_expr = [
   | `Decl of declaration

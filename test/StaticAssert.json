@@ -1,0 +1,28 @@
+[
+  34,
+  [
+    ["StaticAssert", [
+      ["DGlobal", [
+        [["StaticAssert", "a word fits in a double word"]],
+        [["StaticAssert"], "word_fits"], 0, ["TBool"],
+        ["EApp", [["EOp", [["Lte"], ["UInt32"]]], [
+          ["EConstant", [["UInt32"], "4"]],
+          ["EConstant", [["UInt32"], "8"]]
+        ]]]
+      ]],
+      ["DGlobal", [
+        [["Private"], ["StaticAssert", "a \"quoted\" \\ message"]],
+        [["StaticAssert"], "private_check"], 0, ["TBool"],
+        ["EApp", [["EOp", [["Lt"], ["UInt32"]]], [
+          ["EConstant", [["UInt32"], "1"]],
+          ["EConstant", [["UInt32"], "2"]]
+        ]]]
+      ]],
+      ["DFunction", [
+        null, [], 0, ["TInt", ["Int32"]], [["StaticAssert"], "main"],
+        [{"name": "u", "typ": ["TUnit"], "mut": false, "meta": []}],
+        ["EConstant", [["Int32"], "0"]]
+      ]]
+    ]]
+  ]
+]
