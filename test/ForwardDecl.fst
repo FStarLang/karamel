@@ -3,7 +3,7 @@ module ForwardDecl
 module B = LowStar.Buffer
 
 #push-options "--__no_positivity"
-unopteq type a = {
+noeq type a = {
  x : b;
 } and b = {
  y : B.pointer a;
